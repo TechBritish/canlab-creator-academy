@@ -383,8 +383,6 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
     });
   }, [autoStart, isReady, assistantId]);
 
-  if (!publicKey || !assistantId) return null;
-
   const startCall = async () => {
     const vapi = vapiRef.current;
     if (!vapi || isCallActive || isConnecting) return;
@@ -408,6 +406,8 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
   useImperativeHandle(ref, () => ({
     startCall: () => void startCall(),
   }));
+
+  if (!publicKey || !assistantId) return null;
 
   const handleMicClick = () => {
     if (isCallActive || isConnecting) {
