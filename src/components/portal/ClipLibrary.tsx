@@ -32,7 +32,20 @@ export default function ClipLibrary() {
       <div className="clips">
         {visible.map((c) => (
           <div className="clip" key={c.h}>
-            <div className="thumb" style={{ background: clipBg(c) }}>
+            <div
+              className="thumb"
+              role="button"
+              tabIndex={0}
+              aria-label={`Open clip: ${c.h}`}
+              onClick={() => setBrief(c)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBrief(c);
+                }
+              }}
+              style={{ background: clipBg(c), cursor: 'pointer' }}
+            >
               <video
                 src={c.video}
                 muted
@@ -85,7 +98,7 @@ export default function ClipLibrary() {
               <span className="label">Brief</span>
               <h3 style={{ marginTop: 4, fontSize: 18, lineHeight: 1.25 }}>{brief.h}</h3>
             </div>
-            <video src={brief.video} controls style={{ width: '100%', maxHeight: '38vh', objectFit: 'contain', background: '#000', borderRadius: 12, marginTop: 10, display: 'block' }} />
+            <video src={brief.video} controls autoPlay playsInline style={{ width: '100%', maxHeight: '38vh', objectFit: 'contain', background: '#000', borderRadius: 12, marginTop: 10, display: 'block' }} />
             <p className="muted" style={{ marginTop: 10, fontSize: 13.5 }}>
               {brief.f} · best on {brief.p}. Add your own voice in the first 2 seconds and keep the #ad disclosure.
             </p>
