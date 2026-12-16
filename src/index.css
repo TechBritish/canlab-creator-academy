@@ -376,8 +376,9 @@ table.data .r{text-align:right;font-variant-numeric:tabular-nums}
   .bento{grid-template-columns:1fr 1fr}
   .t-acad,.t-clip,.t-earn,.t-coach,.t-shield{grid-column:span 2;grid-row:auto}
   .calc .in{border-right:0;border-bottom:1px solid var(--line)}
-  .app,.app.collapsed{grid-template-columns:1fr}
-  .side,.side.collapsed,.side.collapsed:hover{position:static;width:auto;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px;box-shadow:none}
+  .app,.app.collapsed{grid-template-columns:minmax(0,1fr)}
+  .side,.main{grid-column:1}
+  .side,.side.collapsed,.side.collapsed:hover{position:static;max-width:100%;width:auto;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px;box-shadow:none}
   .side button,.side.collapsed button{white-space:nowrap;justify-content:flex-start;padding:0 10px;gap:11px}
   .side-brand{display:none}
   .side .side-label,.side.collapsed .side-label{display:inline}
