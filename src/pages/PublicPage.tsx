@@ -46,7 +46,7 @@ export default function PublicPage() {
       <ApplyForm />
       <Closer onApply={() => scrollToId('apply')} />
       <VoiceAgentBoundary>
-        <VoiceAgent autoStart />
+        <VoiceAgent nudge />
       </VoiceAgentBoundary>
     </main>
   );
