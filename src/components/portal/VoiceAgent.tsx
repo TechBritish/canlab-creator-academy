@@ -133,13 +133,14 @@ export type VoiceAgentHandle = {
 };
 
 const VoiceAgent = forwardRef<VoiceAgentHandle, {
-  autoStart?: boolean;
+  /** Public site: briefly nudge visitors toward the mic instead of starting a call (a call costs minutes). */
+  nudge?: boolean;
   /** Provided by Portal so the agent can switch tabs by voice ("switch_tab" tool). */
   onSwitchTab?: (tab: PortalTab) => void;
   /** Lets a parent (e.g. the Community tab) know whether a call is live, to mirror button state. */
   onCallStateChange?: (active: boolean) => void;
 }>(function VoiceAgent({
-  autoStart = false,
+  nudge = false,
   onSwitchTab,
   onCallStateChange,
 }, ref) {
@@ -176,7 +177,7 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
   });
 
   const vapiRef = useRef<Vapi | null>(null);
-  const autoStartedRef = useRef(false);
+  const [showNudge, setShowNudge] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const transcriptScrollRef = useRef<HTMLDivElement | null>(null);
   const transcriptIdRef = useRef(0);
@@ -348,40 +349,18 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
     if (list) list.scrollTop = list.scrollHeight;
   }, [transcript, liveCaption]);
 
-  // Public site: try to greet visitors the moment they land. Browsers block
-  // audio/mic access that isn't tied to a user gesture, so if the immediate
-  // attempt is rejected we silently retry on the visitor's very first
-  // interaction with the page (click, key press, or scroll) instead of
-  // leaving the agent dead until they notice the mic button.
+  // Public site: never start a call by itself (every call costs Vapi minutes).
+  // Instead a small bubble pops up beside the mic after a moment, then fades
+  // away on its own, so visitors notice the voice guide and choose to try it.
   useEffect(() => {
-    if (!autoStart || !isReady || !assistantId || autoStartedRef.current) return;
-    autoStartedRef.current = true;
-
-    const vapi = vapiRef.current;
-    if (!vapi) return;
-
-    const beginCall = () => {
-      setIsPanelOpen(true);
-      setIsConnecting(true);
-      setCallError(null);
-      return vapi.start(assistantId, buildAssistantOverrides() as any);
+    if (!nudge || !isReady) return;
+    const showTimer = window.setTimeout(() => setShowNudge(true), 2500);
+    const hideTimer = window.setTimeout(() => setShowNudge(false), 10000);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
     };
-
-    beginCall().catch(() => {
-      setIsConnecting(false);
-      setIsPanelOpen(false);
-      const onFirstInteraction = () => {
-        beginCall().catch((error) => {
-          console.error('Unable to start Vapi call on interaction:', error);
-          setIsConnecting(false);
-          setCallError(getCallErrorMessage(error));
-        });
-      };
-      window.addEventListener('pointerdown', onFirstInteraction, { once: true });
-      window.addEventListener('keydown', onFirstInteraction, { once: true });
-      window.addEventListener('scroll', onFirstInteraction, { once: true, passive: true });
-    });
-  }, [autoStart, isReady, assistantId]);
+  }, [nudge, isReady]);
 
   const startCall = async () => {
     const vapi = vapiRef.current;
@@ -410,6 +389,7 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
   if (!publicKey || !assistantId) return null;
 
   const handleMicClick = () => {
+    setShowNudge(false);
     if (isCallActive || isConnecting) {
       setIsPanelOpen(true);
       return;
@@ -545,9 +525,15 @@ const VoiceAgent = forwardRef<VoiceAgentHandle, {
         </div>
       )}
 
+      {showNudge && !isPanelOpen && !isCallActive && !isConnecting && (
+        <div className="voice-agent-nudge" role="status">
+          Questions? Tap the mic and ask our voice guide.
+        </div>
+      )}
+
       <button
         type="button"
-        className={`voice-agent-mic${isCallActive ? ' is-active' : ''}${isConnecting ? ' is-connecting' : ''}${isAssistantSpeaking ? ' is-speaking' : ''}`}
+        className={`voice-agent-mic${showNudge ? ' is-nudging' : ''}${isCallActive ? ' is-active' : ''}${isConnecting ? ' is-connecting' : ''}${isAssistantSpeaking ? ' is-speaking' : ''}`}
         onClick={handleMicClick}
         aria-label={isPanelOpen ? 'Reopen voice session' : 'Start a voice practice session'}
         aria-expanded={isPanelOpen}
